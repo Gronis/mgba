@@ -228,6 +228,13 @@ static uint16_t GBASIOLockstepNodeMultiWriteRegister(struct GBASIODriver* driver
 	return value;
 }
 
+// In normal mode the GBAs form a ring: the master receives what the last GBA
+// sent, or all 1s when it is alone
+static uint32_t _normalMasterRecv(struct GBASIOLockstepNode* node) {
+	int last = node->p->d.attached - 1;
+	return last > 0 ? node->p->normalRecv[last] : 0xFFFFFFFF;
+}
+
 static void _finishTransfer(struct GBASIOLockstepNode* node) {
 	if (node->transferFinished) {
 		return;
@@ -254,7 +261,7 @@ static void _finishTransfer(struct GBASIOLockstepNode* node) {
 			sio->siocnt = GBASIONormalSetSi(sio->siocnt, GBASIONormalGetIdleSo(node->p->players[node->id - 1]->d.p->siocnt));
 			node->d.p->p->memory.io[GBA_REG(SIODATA8)] = node->p->normalRecv[node->id - 1] & 0xFF;
 		} else {
-			node->d.p->p->memory.io[GBA_REG(SIODATA8)] = 0xFFFF;
+			node->d.p->p->memory.io[GBA_REG(SIODATA8)] = _normalMasterRecv(node) & 0xFF;
 		}
 		if (GBASIONormalIsIrq(sio->siocnt)) {
 			GBARaiseIRQ(sio->p, GBA_IRQ_SIO, 0);
@@ -268,8 +275,9 @@ static void _finishTransfer(struct GBASIOLockstepNode* node) {
 			node->d.p->p->memory.io[GBA_REG(SIODATA32_LO)] = node->p->normalRecv[node->id - 1];
 			node->d.p->p->memory.io[GBA_REG(SIODATA32_HI)] = node->p->normalRecv[node->id - 1] >> 16;
 		} else {
-			node->d.p->p->memory.io[GBA_REG(SIODATA32_LO)] = 0xFFFF;
-			node->d.p->p->memory.io[GBA_REG(SIODATA32_HI)] = 0xFFFF;
+			uint32_t recv = _normalMasterRecv(node);
+			node->d.p->p->memory.io[GBA_REG(SIODATA32_LO)] = recv;
+			node->d.p->p->memory.io[GBA_REG(SIODATA32_HI)] = recv >> 16;
 		}
 		if (GBASIONormalIsIrq(sio->siocnt)) {
 			GBARaiseIRQ(sio->p, GBA_IRQ_SIO, 0);

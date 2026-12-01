@@ -237,7 +237,36 @@ void Window::argumentsPassed() {
 	}
 
 	if (args->fname) {
-		setController(m_manager->loadGame(args->fname), args->fname);
+		// A GBA BIOS boots without a cartridge, like "Boot BIOS": it then
+		// waits for a multiboot image over the link cable
+		bool isBIOS = false;
+#ifdef M_CORE_GBA
+		VFile* vf = VFileOpen(args->fname, O_RDONLY);
+		if (vf) {
+			isBIOS = GBAIsBIOS(vf);
+			vf->close(vf);
+		}
+#endif
+		if (isBIOS) {
+			setController(m_manager->loadBIOS(mPLATFORM_GBA, args->fname), QString());
+		} else {
+			setController(m_manager->loadGame(args->fname), args->fname);
+#ifdef M_CORE_GBA
+			if (args->multiboot && m_playerId > 0 && m_controller) {
+				// Like holding START + SELECT while turning on a GBA: its BIOS
+				// then waits for a multiboot image instead of starting the
+				// game. Held until well after the BIOS checks them, at the end
+				// of its ~3s logo.
+				std::shared_ptr<CoreController> controller = m_controller;
+				controller->addKey(GBA_KEY_START);
+				controller->addKey(GBA_KEY_SELECT);
+				QTimer::singleShot(6000, controller.get(), [controller]() {
+					controller->clearKey(GBA_KEY_START);
+					controller->clearKey(GBA_KEY_SELECT);
+				});
+			}
+#endif
+		}
 	}
 
 	if (m_config->graphicsOpts()->fullscreen) {

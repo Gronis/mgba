@@ -31,6 +31,7 @@ struct mArguments {
 	bool debugGdb;
 	bool showHelp;
 	bool showVersion;
+	bool multiboot;
 };
 
 struct mOption {

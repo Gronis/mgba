@@ -48,6 +48,7 @@ static const struct option _options[] = {
 	{ "savestate", required_argument, 0, 't' },
 	{ "patch",     required_argument, 0, 'p' },
 	{ "version",   no_argument, 0, '\0' },
+	{ "multiboot", no_argument, 0, '\0' },
 	{ 0, 0, 0, 0 }
 };
 
@@ -125,6 +126,8 @@ bool mArgumentsParse(struct mArguments* args, int argc, char* const* argv, struc
 		case '\0':
 			if (strcmp(opt->name, "version") == 0) {
 				args->showVersion = true;
+			} else if (strcmp(opt->name, "multiboot") == 0) {
+				args->multiboot = true;
 			} else {
 				for (i = 0; i < nSubparsers; ++i) {
 					if (subparsers[i].parseLong) {
@@ -369,6 +372,8 @@ void usage(const char* arg0, const char* prologue, const char* epilogue, const s
 	     "  -t, --savestate FILE       Load savestate when starting\n"
 	     "  -p, --patch FILE           Apply a specified patch file when running\n"
 	     "  -s, --frameskip N          Skip every N frames\n"
+	     "  --multiboot                The GBAs after the first wait for a multiboot\n"
+	     "                             image instead of starting their game\n"
 	     "  --version                  Print version and exit"
 	);
 	int i;
